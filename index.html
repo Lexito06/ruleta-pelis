@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Qué vemos hoy?</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎬%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+:root{
+  --fondo:#24090f;
+  --cortina:#3b1220;
+  --laton:#d8a24a;
+  --luz:#ffeab0;
+  --papel:#f2e4c4;
+  --papel-claro:#fff8e6;
+  --tinta:#2a1a14;
+  --tinta-suave:#6a5646;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:dark;
+}
+html,body{margin:0}
+body{
+  font-family:var(--sans);
+  color:var(--luz);
+  min-height:100vh;
+  padding:clamp(16px,4vw,40px);
+  background:
+    radial-gradient(900px 500px at 50% -120px,#5a1a2e 0%,transparent 70%),
+    repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 14px,transparent 14px 40px),
+    var(--fondo);
+  background-attachment:fixed;
+}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--laton);outline-offset:2px}
+
+.cabecera{max-width:1040px;margin:0 auto 28px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+h1{font-family:var(--serif);font-weight:700;font-size:clamp(2rem,5vw,3.2rem);line-height:1;margin:0;letter-spacing:-.01em;color:var(--luz)}
+.sub{margin:8px 0 0;color:#d9b9a0;max-width:46ch;line-height:1.4}
+.estado{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{padding:6px 12px;border:1px solid #6b3347;border-radius:99px;font-size:.88rem;background:rgba(0,0,0,.25)}
+.enlace{background:none;border:0;color:var(--luz);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px 4px;font-size:.9rem}
+.enlace:hover{color:#fff}
+
+.aviso{max-width:1040px;margin:0 auto 24px;padding:12px 16px;border:1px dashed var(--laton);border-radius:8px;background:rgba(216,162,74,.1);line-height:1.45}
+.aviso[hidden]{display:none}
+
+.layout{max-width:1040px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:clamp(28px,5vw,56px);align-items:start}
+@media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}}
+
+/* Rueda */
+.rueda-col{display:flex;flex-direction:column;align-items:center;gap:20px}
+.rueda-wrap{position:relative;width:100%;max-width:500px}
+.rueda-wrap canvas{display:block;width:100%;aspect-ratio:1}
+.puntero{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:17px solid transparent;border-right:17px solid transparent;border-top:36px solid var(--papel-claro);filter:drop-shadow(0 3px 2px rgba(0,0,0,.6));z-index:2}
+.btn-girar{
+  font-family:var(--serif);font-weight:700;font-size:1.4rem;letter-spacing:.01em;
+  padding:14px 40px;border-radius:8px;border:2px solid #8a5a1c;
+  background:var(--laton);color:var(--tinta);cursor:pointer;
+  box-shadow:0 5px 0 #8a5a1c;transition:transform .08s,box-shadow .08s;
+}
+.btn-girar:hover:not(:disabled){background:#e6b25c}
+.btn-girar:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 #8a5a1c}
+.btn-girar:disabled{opacity:.45;cursor:not-allowed}
+.pista{margin:-6px 0 0;min-height:1.3em;color:#d9b9a0;font-size:.92rem;text-align:center}
+
+.resultado{width:100%;max-width:500px;text-align:center;padding:18px 20px 20px;border:2px solid var(--laton);border-radius:10px;background:rgba(0,0,0,.28);animation:aparece .35s ease-out}
+.resultado[hidden]{display:none}
+.resultado .etiqueta{margin:0;color:#d9b9a0;font-size:.95rem}
+.resultado .titulo{margin:6px 0 14px;font-family:var(--serif);font-size:clamp(1.6rem,4.5vw,2.2rem);line-height:1.15;overflow-wrap:anywhere}
+@keyframes aparece{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+
+/* Entrada de cine (lista) */
+.entrada{position:relative;background:var(--papel);color:var(--tinta);border-radius:10px;padding:22px 20px 20px;box-shadow:0 14px 30px rgba(0,0,0,.45)}
+.entrada h2{font-family:var(--serif);font-size:1.35rem;margin:0 0 12px}
+.form-agregar{display:flex;gap:8px}
+.form-agregar input{flex:1;min-width:0}
+input[type=text]{padding:10px 12px;border:1.5px solid var(--tinta);border-radius:6px;background:var(--papel-claro);color:var(--tinta)}
+input[type=text]::placeholder{color:#8a7766}
+.btn{padding:10px 14px;border-radius:6px;border:1.5px solid var(--tinta);cursor:pointer;font-weight:600;transition:background .12s}
+.btn-tinta{background:var(--tinta);color:var(--papel)}
+.btn-tinta:hover:not(:disabled){background:#46291e}
+.btn-linea{background:transparent;color:var(--tinta)}
+.btn-linea:hover:not(:disabled){background:rgba(42,26,20,.1)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+
+.perforacion{position:relative;margin:20px -2px 14px;border-top:2px dashed #9a8466}
+.perforacion::before,.perforacion::after{content:"";position:absolute;top:-12px;width:22px;height:22px;border-radius:50%;background:var(--fondo)}
+.perforacion::before{left:-29px}
+.perforacion::after{right:-29px}
+
+#titLista{font-size:1.1rem}
+.lista{list-style:none;margin:0;padding:0;max-height:min(46vh,420px);overflow-y:auto}
+.lista li{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid rgba(42,26,20,.15)}
+.lista li:last-child{border-bottom:0}
+.muestra{flex:none;width:12px;height:12px;border-radius:3px}
+.lista .texto{flex:1;min-width:0}
+.lista .nombre{display:block;font-family:var(--serif);font-size:1.05rem;overflow-wrap:anywhere}
+.lista .por{display:block;font-size:.8rem;color:var(--tinta-suave)}
+.borrar{flex:none;width:32px;height:32px;border-radius:6px;border:1.5px solid transparent;background:transparent;color:var(--tinta);font-size:1.3rem;line-height:1;cursor:pointer}
+.borrar:hover:not(:disabled){border-color:var(--tinta);background:rgba(42,26,20,.08)}
+.borrar:disabled{opacity:.35;cursor:not-allowed}
+.vacio{padding:10px 2px;color:var(--tinta-suave);line-height:1.45}
+
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);max-width:min(92vw,460px);padding:11px 18px;border-radius:8px;background:var(--papel-claro);color:var(--tinta);box-shadow:0 8px 24px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:10;text-align:center}
+#toast.visible{opacity:1;transform:translateX(-50%)}
+
+dialog{border:0;border-radius:12px;padding:26px 24px;background:var(--papel);color:var(--tinta);width:min(92vw,420px);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(20,5,10,.78)}
+dialog h2{font-family:var(--serif);margin:0 0 8px;font-size:1.5rem}
+dialog p{margin:0 0 14px;line-height:1.45}
+dialog label{display:block;font-weight:600;margin-bottom:12px}
+dialog label input{display:block;width:100%;margin-top:5px;font-weight:400}
+dialog .ayuda{font-size:.88rem;color:var(--tinta-suave)}
+dialog .fila{display:flex;gap:8px}
+
+@media (prefers-reduced-motion:reduce){
+  .resultado{animation:none}
+  #toast{transition:none}
+}
+</style>
+</head>
+<body>
+
+<header class="cabecera">
+  <div>
+    <h1>¿Qué vemos hoy?</h1>
+    <p class="sub">Lo que añadáis desde cada casa aparece en las dos pantallas.</p>
+  </div>
+  <div class="estado">
+    <span id="chip" class="chip" role="status">Conectando…</span>
+    <button id="btnSala" class="enlace" type="button">Sala: <b id="salaNombre"></b></button>
+    <button id="btnCompartir" class="enlace" type="button">Copiar enlace</button>
+  </div>
+</header>
+
+<div id="avisoLocal" class="aviso" hidden>
+  Modo local: las películas solo se guardan en este navegador. Para que las vean los dos, configura Firebase en el archivo (hay instrucciones al principio del código).
+</div>
+
+<main class="layout">
+  <section class="rueda-col" aria-label="Ruleta">
+    <div class="rueda-wrap">
+      <div class="puntero" aria-hidden="true"></div>
+      <canvas id="rueda" role="img" aria-label="Ruleta con las películas"></canvas>
+    </div>
+    <button id="btnGirar" class="btn-girar" type="button">Girar la ruleta</button>
+    <p id="pista" class="pista"></p>
+    <div id="resultado" class="resultado" hidden aria-live="polite">
+      <p id="resEtiqueta" class="etiqueta"></p>
+      <p id="resTitulo" class="titulo"></p>
+      <button id="btnQuitar" class="btn btn-tinta" type="button" style="background:var(--papel);color:var(--tinta);border-color:var(--papel)">Ya la hemos elegido, quitarla de la lista</button>
+    </div>
+  </section>
+
+  <aside class="entrada" aria-label="Lista de películas">
+    <h2>Añadir película</h2>
+    <form id="formAgregar" class="form-agregar" autocomplete="off">
+      <input id="inPeli" type="text" maxlength="60" placeholder="Título de la película" aria-label="Título de la película" required>
+      <button class="btn btn-tinta" type="submit" id="btnAgregar">Añadir</button>
+    </form>
+    <div class="acciones">
+      <button id="btnMezclar" class="btn btn-linea" type="button">Mezclar orden</button>
+      <button id="btnVaciar" class="btn btn-linea" type="button">Vaciar lista</button>
+    </div>
+    <div class="perforacion" aria-hidden="true"></div>
+    <h2 id="titLista"></h2>
+    <ul id="lista" class="lista"></ul>
+  </aside>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="bienvenida">
+  <form id="formBienvenida" autocomplete="off">
+    <h2>Antes de empezar</h2>
+    <p>Los dos tenéis que escribir el mismo código de sala para ver la misma ruleta.</p>
+    <label>Tu nombre
+      <input id="inNombre" type="text" maxlength="20" required>
+    </label>
+    <label>Código de sala
+      <input id="inSala" type="text" maxlength="40" minlength="4" required>
+    </label>
+    <p class="ayuda">Elige una palabra o frase que solo conozcáis vosotros, por ejemplo nuestra-noche-de-cine. Quien conozca el código puede editar la lista.</p>
+    <div class="fila">
+      <button class="btn btn-tinta" type="submit">Entrar</button>
+      <button id="btnCancelarDialogo" class="btn btn-linea" type="button">Cancelar</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module">
+/* =====================================================================
+   CONFIGURACIÓN (solo hay que hacerla una vez)
+
+   Para que tú y tu novia veáis la misma lista desde casas distintas, la página
+   necesita una base de datos en la nube. GitHub Pages solo sirve archivos,
+   así que usamos Firebase Realtime Database (gratis para esto).
+
+   1. Entra en https://console.firebase.google.com y crea un proyecto
+      (puedes desactivar Google Analytics).
+   2. Menú Compilación > Realtime Database > Crear base de datos.
+      Elige una ubicación (Bélgica europe-west1 va bien) y empieza en modo bloqueado.
+   3. En la pestaña Reglas de esa base de datos, pega esto y pulsa Publicar:
+
+      {
+        "rules": {
+          "salas": {
+            "$sala": {
+              ".read": true,
+              ".write": true
+            }
+          }
+        }
+      }
+
+   4. Engranaje > Configuración del proyecto > Tus apps > icono web (</>).
+      Registra la app y copia el objeto firebaseConfig que te muestra.
+      Pégalo aquí abajo sustituyendo los valores de ejemplo.
+      Comprueba que databaseURL está incluido (aparece en la página de
+      Realtime Database, arriba, con forma https://...firebasedatabase.app).
+   5. Sube este archivo como index.html a un repositorio de GitHub y activa
+      Settings > Pages > Deploy from a branch > main / (root).
+   ===================================================================== */
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
+
+  // Your web app's Firebase configuration
+  const firebaseConfig = {
+    apiKey: "AIzaSyBoJ9BODfm4uU0bTh-Wi5V10634cQuS6Zc",
+    authDomain: "ruletapelis.firebaseapp.com",
+    databaseURL: "https://ruletapelis-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "ruletapelis",
+    storageBucket: "ruletapelis.firebasestorage.app",
+    messagingSenderId: "474320434526",
+    appId: "1:474320434526:web:b72af2cf8160e041690bcf"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  
+const FIREBASE_LISTO = !firebaseConfig.databaseURL.includes("TU-PROYECTO") && !firebaseConfig.apiKey.includes("PEGA_AQUI");
+
+/* ---------- Utilidades ---------- */
+const TAU = Math.PI * 2;
+const $ = s => document.querySelector(s);
+const ls = {
+  get(k){ try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v){ try { localStorage.setItem(k, v); } catch {} }
+};
+const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const idAleatorio = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+const limpiarSala = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+function barajar(arr){
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+let temporizadorToast = 0;
+function aviso(msg){
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("visible");
+  clearTimeout(temporizadorToast);
+  temporizadorToast = setTimeout(() => t.classList.remove("visible"), 3800);
+}
+function intentar(promesa){
+  Promise.resolve(promesa).catch(e => {
+    console.error(e);
+    aviso("No se pudo guardar el cambio. Revisa la conexión y las reglas de Firebase.");
+  });
+}
+function estado(tipo){
+  const t = {
+    local: "Modo local",
+    conectando: "Conectando…",
+    sync: "Sincronizado",
+    offline: "Sin conexión"
+  }[tipo];
+  $("#chip").textContent = t;
+}
+
+/* ---------- Almacenes de datos ---------- */
+function crearAlmacenLocal(sala){
+  const clave = "ruleta:datos:" + sala;
+  let cb = null;
+  const leer = () => { try { return JSON.parse(ls.get(clave)) || {}; } catch { return {}; } };
+  const avisar = () => cb && cb(leer());
+  const escribir = d => { ls.set(clave, JSON.stringify(d)); avisar(); };
+  addEventListener("storage", e => { if (e.key === clave) avisar(); });
+  return {
+    suscribir(f){ cb = f; avisar(); },
+    agregar(titulo, por){
+      const d = leer(); d.peliculas = d.peliculas || {};
+      d.peliculas["p" + idAleatorio()] = { titulo, por, orden: Date.now() };
+      escribir(d);
+    },
+    borrar(id){ const d = leer(); if (d.peliculas) delete d.peliculas[id]; escribir(d); },
+    vaciar(){ const d = leer(); d.peliculas = {}; escribir(d); },
+    mezclar(ids){
+      const d = leer(); if (!d.peliculas) return;
+      barajar(ids).forEach((id, i) => { if (d.peliculas[id]) d.peliculas[id].orden = i; });
+      escribir(d);
+    },
+    girar(g){ const d = leer(); d.giro = g; escribir(d); }
+  };
+}
+
+async function crearAlmacenFirebase(sala){
+  const V = "10.12.2";
+  const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+  const { getDatabase, ref, onValue, push, set, update, remove } =
+    await import(`https://www.gstatic.com/firebasejs/${V}/firebase-database.js`);
+  const db = getDatabase(initializeApp(firebaseConfig));
+  const base = `salas/${sala}`;
+  let yaConecto = false;
+  estado("conectando");
+  onValue(ref(db, ".info/connected"), s => {
+    if (s.val() === true){ yaConecto = true; estado("sync"); }
+    else if (yaConecto){ estado("offline"); }
+  });
+  return {
+    suscribir(f){
+      onValue(ref(db, base), s => f(s.val() || {}), err => {
+        console.error(err);
+        estado("offline");
+        aviso("No se puede leer la base de datos. Revisa las reglas de Firebase.");
+      });
+    },
+    agregar(titulo, por){ return set(push(ref(db, base + "/peliculas")), { titulo, por: por || "", orden: Date.now() }); },
+    borrar(id){ return remove(ref(db, `${base}/peliculas/${id}`)); },
+    vaciar(){ return remove(ref(db, base + "/peliculas")); },
+    mezclar(ids){
+      const cambios = {};
+      barajar(ids).forEach((id, i) => { cambios[`${id}/orden`] = i; });
+      return update(ref(db, base + "/peliculas"), cambios);
+    },
+    girar(g){ return set(ref(db, base + "/giro"), g); }
+  };
+}
+
+/* ---------- Estado de la página ---------- */
+let almacen = null;
+let miNombre = ls.get("ruleta:nombre") || "";
+let sala = limpiarSala(new URLSearchParams(location.search).get("sala") || ls.get("ruleta:sala"));
+let peliculas = [];          // [{id, titulo, por, orden}]
+let rotacion = 0;
+let girando = false;
+let primeraCarga = true;
+let ultimoGiroId = null;
+let animFrame = 0;
+
+const canvas = $("#rueda");
+const ctx = canvas.getContext("2d");
+const PALETA = ["#9c2236", "#b4621a", "#2a6f61", "#34508f", "#76347e", "#8a6a12", "#4a7a2e", "#a0364f"];
+function colorSegmento(i, n){
+  let k = i % PALETA.length;
+  if (n > 1 && i === n - 1 && k === 0) k = Math.floor(PALETA.length / 2);
+  return PALETA[k];
+}
+
+/* ---------- Dibujo de la ruleta ---------- */
+function recortar(txt, max){
+  if (ctx.measureText(txt).width <= max) return txt;
+  while (txt.length > 1 && ctx.measureText(txt + "…").width > max) txt = txt.slice(0, -1);
+  return txt + "…";
+}
+function dibujar(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const lado = Math.round(canvas.clientWidth) || 420;
+  const px = Math.round(lado * dpr);
+  if (canvas.width !== px){ canvas.width = px; canvas.height = px; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, lado, lado);
+
+  const cx = lado / 2, cy = lado / 2;
+  const exterior = lado / 2 - 3;
+  const R = exterior - 22;
+
+  // aro de latón con bombillas
+  ctx.beginPath(); ctx.arc(cx, cy, exterior, 0, TAU);
+  ctx.fillStyle = "#7a4e17"; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = "#d8a24a"; ctx.stroke();
+  const bombillas = 24;
+  const fase = girando ? Math.floor(performance.now() / 130) % 2 : 0;
+  for (let k = 0; k < bombillas; k++){
+    const a = k / bombillas * TAU;
+    const encendida = (k + fase) % 2 === 0;
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a) * (exterior - 11), cy + Math.sin(a) * (exterior - 11), 4.5, 0, TAU);
+    ctx.shadowColor = encendida ? "#ffd36b" : "transparent";
+    ctx.shadowBlur = encendida ? 9 : 0;
+    ctx.fillStyle = encendida ? "#ffeab0" : "#a9772a";
+    ctx.fill();
+  }
+  ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
+
+  // rueda
+  ctx.save();
+  ctx.translate(cx, cy);
+  const n = peliculas.length;
+  if (n === 0){
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU);
+    ctx.fillStyle = "#3b1220"; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = "#6b3347"; ctx.stroke();
+    ctx.fillStyle = "#d9b9a0";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = `600 ${Math.max(15, R * 0.08)}px system-ui, sans-serif`;
+    ctx.fillText("Añade películas", 0, -10);
+    ctx.fillText("para llenar la ruleta", 0, 14);
+  } else {
+    const seg = TAU / n;
+    const fuente = Math.max(10, Math.min(20, R * seg * 0.35));
+    ctx.font = `600 ${fuente}px system-ui, sans-serif`;
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (let i = 0; i < n; i++){
+      const a0 = rotacion + i * seg;
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      ctx.arc(0, 0, R, a0, a0 + seg); ctx.closePath();
+      ctx.fillStyle = colorSegmento(i, n); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = "#24090f"; ctx.stroke();
+
+      ctx.save();
+      ctx.rotate(a0 + seg / 2);
+      ctx.fillStyle = "#fff6df";
+      ctx.fillText(recortar(peliculas[i].titulo, R - 58), R - 16, 0);
+      ctx.restore();
+    }
+  }
+  // centro
+  ctx.beginPath(); ctx.arc(0, 0, 24, 0, TAU);
+  ctx.fillStyle = "#24090f"; ctx.fill();
+  ctx.lineWidth = 4; ctx.strokeStyle = "#d8a24a"; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, 6, 0, TAU);
+  ctx.fillStyle = "#d8a24a"; ctx.fill();
+  ctx.restore();
+}
+
+/* ---------- Giro (igual para los dos) ---------- */
+function animarGiro(g){
+  const i = peliculas.findIndex(p => p.id === g.ganadora);
+  if (i < 0) return;
+  cancelAnimationFrame(animFrame);
+  ocultarResultado();
+  girando = true;
+  actualizarControles();
+
+  const seg = TAU / peliculas.length;
+  const objetivo = -Math.PI / 2 - (i + 0.5 + g.desvio) * seg;
+  const minimo = rotacion + TAU * g.vueltas;
+  const destino = objetivo + TAU * Math.ceil((minimo - objetivo) / TAU);
+  const inicio = rotacion;
+  const duracion = reducido ? 1200 : 5200;
+  const t0 = performance.now();
+
+  const paso = t => {
+    const k = Math.min(1, (t - t0) / duracion);
+    const suave = 1 - Math.pow(1 - k, 4);
+    rotacion = inicio + (destino - inicio) * suave;
+    dibujar();
+    if (k < 1){ animFrame = requestAnimationFrame(paso); return; }
+    rotacion = ((destino % TAU) + TAU) % TAU;
+    girando = false;
+    dibujar();
+    actualizarControles();
+    mostrarResultado(g, "Esta noche toca");
+  };
+  animFrame = requestAnimationFrame(paso);
+}
+
+function mostrarResultado(g, etiqueta){
+  $("#resEtiqueta").textContent = etiqueta;
+  $("#resTitulo").textContent = g.titulo;
+  const sigue = peliculas.some(p => p.id === g.ganadora);
+  const b = $("#btnQuitar");
+  b.dataset.id = g.ganadora;
+  b.hidden = !sigue;
+  $("#resultado").hidden = false;
+}
+function ocultarResultado(){ $("#resultado").hidden = true; }
+
+/* ---------- Lista y controles ---------- */
+function renderLista(){
+  const ul = $("#lista");
+  ul.textContent = "";
+  $("#titLista").textContent = `En la ruleta (${peliculas.length})`;
+  if (!peliculas.length){
+    const li = document.createElement("li");
+    li.className = "vacio";
+    li.textContent = "Todavía no hay ninguna película. Escribe un título y pulsa Añadir.";
+    ul.appendChild(li);
+    return;
+  }
+  peliculas.forEach((p, i) => {
+    const li = document.createElement("li");
+    const m = document.createElement("span");
+    m.className = "muestra"; m.style.background = colorSegmento(i, peliculas.length);
+    const txt = document.createElement("span");
+    txt.className = "texto";
+    const nom = document.createElement("span");
+    nom.className = "nombre"; nom.textContent = p.titulo;
+    txt.appendChild(nom);
+    if (p.por){
+      const por = document.createElement("span");
+      por.className = "por"; por.textContent = "añadida por " + p.por;
+      txt.appendChild(por);
+    }
+    const x = document.createElement("button");
+    x.type = "button"; x.className = "borrar"; x.textContent = "×";
+    x.dataset.id = p.id;
+    x.setAttribute("aria-label", "Borrar " + p.titulo);
+    li.append(m, txt, x);
+    ul.appendChild(li);
+  });
+}
+function actualizarControles(){
+  $("#btnGirar").disabled = girando || peliculas.length < 2;
+  $("#btnMezclar").disabled = girando || peliculas.length < 2;
+  $("#btnVaciar").disabled = girando || peliculas.length === 0;
+  document.querySelectorAll(".borrar").forEach(b => b.disabled = girando);
+  $("#pista").textContent = peliculas.length < 2 ? "Añade al menos 2 películas para girar." : "";
+}
+
+/* ---------- Datos que llegan (de ti o de tu novia) ---------- */
+function alRecibir(datos){
+  peliculas = Object.entries(datos.peliculas || {})
+    .filter(([, v]) => v && typeof v.titulo === "string")
+    .map(([id, v]) => ({
+      id,
+      titulo: v.titulo.slice(0, 80),
+      por: String(v.por || "").slice(0, 30),
+      orden: Number(v.orden) || 0
+    }))
+    .sort((a, b) => a.orden - b.orden || a.id.localeCompare(b.id));
+
+  renderLista();
+  dibujar();
+  actualizarControles();
+
+  const g = datos.giro;
+  if (primeraCarga){
+    primeraCarga = false;
+    ultimoGiroId = g ? g.id : null;
+    if (g && typeof g.titulo === "string") mostrarResultado(g, "La última que salió");
+    return;
+  }
+  if (g && g.id !== ultimoGiroId && typeof g.ganadora === "string"){
+    ultimoGiroId = g.id;
+    animarGiro(g);
+  }
+}
+
+/* ---------- Eventos ---------- */
+$("#formAgregar").addEventListener("submit", e => {
+  e.preventDefault();
+  const input = $("#inPeli");
+  const titulo = input.value.replace(/\s+/g, " ").trim();
+  if (!titulo) return;
+  if (peliculas.some(p => p.titulo.toLowerCase() === titulo.toLowerCase())){
+    aviso("Esa película ya está en la ruleta.");
+    return;
+  }
+  intentar(almacen.agregar(titulo, miNombre));
+  input.value = "";
+  input.focus();
+});
+
+$("#lista").addEventListener("click", e => {
+  const b = e.target.closest(".borrar");
+  if (!b || girando) return;
+  intentar(almacen.borrar(b.dataset.id));
+});
+
+$("#btnMezclar").addEventListener("click", () => {
+  if (girando || peliculas.length < 2) return;
+  intentar(almacen.mezclar(peliculas.map(p => p.id)));
+});
+
+$("#btnVaciar").addEventListener("click", () => {
+  if (girando || !peliculas.length) return;
+  if (confirm("¿Borrar todas las películas de la ruleta? Se borran para los dos.")){
+    intentar(almacen.vaciar());
+    ocultarResultado();
+  }
+});
+
+$("#btnGirar").addEventListener("click", () => {
+  if (girando || peliculas.length < 2) return;
+  const gana = peliculas[Math.floor(Math.random() * peliculas.length)];
+  intentar(almacen.girar({
+    id: idAleatorio(),
+    ganadora: gana.id,
+    titulo: gana.titulo,
+    vueltas: 5 + Math.floor(Math.random() * 3),
+    desvio: (Math.random() - 0.5) * 0.8,
+    por: miNombre
+  }));
+});
+
+$("#btnQuitar").addEventListener("click", e => {
+  const id = e.currentTarget.dataset.id;
+  if (id && !girando) intentar(almacen.borrar(id));
+  ocultarResultado();
+});
+
+$("#btnCompartir").addEventListener("click", () => {
+  const url = location.href.split("#")[0].split("?")[0] + "?sala=" + encodeURIComponent(sala);
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(() => aviso("Enlace copiado.")).catch(() => prompt("Copia este enlace:", url));
+  } else {
+    prompt("Copia este enlace:", url);
+  }
+});
+
+/* ---------- Diálogo de nombre y sala ---------- */
+const dialogo = $("#bienvenida");
+function abrirDialogo(cancelable){
+  $("#inNombre").value = miNombre;
+  $("#inSala").value = sala;
+  $("#btnCancelarDialogo").hidden = !cancelable;
+  dialogo.dataset.cancelable = cancelable ? "1" : "";
+  dialogo.showModal();
+}
+dialogo.addEventListener("cancel", e => { if (!dialogo.dataset.cancelable) e.preventDefault(); });
+$("#btnCancelarDialogo").addEventListener("click", () => dialogo.close());
+$("#btnSala").addEventListener("click", () => abrirDialogo(true));
+$("#formBienvenida").addEventListener("submit", e => {
+  e.preventDefault();
+  const nombre = $("#inNombre").value.trim().slice(0, 20);
+  const nueva = limpiarSala($("#inSala").value);
+  if (!nombre) return;
+  if (nueva.length < 4){ aviso("El código de sala necesita al menos 4 letras o números."); return; }
+  ls.set("ruleta:nombre", nombre);
+  ls.set("ruleta:sala", nueva);
+  const url = location.href.split("#")[0].split("?")[0] + "?sala=" + encodeURIComponent(nueva);
+  if (url === location.href) location.reload(); else location.href = url;
+});
+
+addEventListener("resize", dibujar);
+if ("ResizeObserver" in window) new ResizeObserver(dibujar).observe(canvas);
+
+/* ---------- Arranque ---------- */
+async function iniciar(){
+  ls.set("ruleta:sala", sala);
+  $("#salaNombre").textContent = sala;
+  if (FIREBASE_LISTO){
+    try { almacen = await crearAlmacenFirebase(sala); }
+    catch (e){ console.error(e); aviso("No se pudo conectar con Firebase. Se usa el modo local."); }
+  }
+  if (!almacen){
+    almacen = crearAlmacenLocal(sala);
+    estado("local");
+    $("#avisoLocal").hidden = false;
+  }
+  almacen.suscribir(alRecibir);
+}
+
+dibujar();
+renderLista();
+actualizarControles();
+if (!miNombre || sala.length < 4){
+  estado("conectando");
+  abrirDialogo(false);
+} else {
+  iniciar();
+}
+</script>
+</body>
+</html>
